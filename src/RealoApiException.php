@@ -3,7 +3,6 @@
 namespace Realo\Api;
 
 use GuzzleHttp\Exception\RequestException;
-use GuzzleHttp\Utils;
 
 class RealoApiException extends \RuntimeException
 {
@@ -28,13 +27,13 @@ class RealoApiException extends \RuntimeException
 		$this->type = null;
 
 		if ($response && preg_match('|^application/json|', $response->getHeader('Content-Type')[0])) {
-			$body = Utils::jsonDecode((string) $response->getBody(), true);
+			$body = json_decode((string) $response->getBody(), true, 512, JSON_THROW_ON_ERROR);
 			if (isset($body['errors'])) {
 				$this->errors = $body['errors'];
 			}
 		}
 
-		if ($this->errors[0]) {
+		if (isset($this->errors[0])) {
 			$this->type = $this->errors[0]['type'];
 			$message = $this->errors[0]['type'] . ': ' . $this->errors[0]['message'];
 		}

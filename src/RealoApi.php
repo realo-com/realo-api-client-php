@@ -5,13 +5,12 @@ namespace Realo\Api;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\RequestException;
 use GuzzleHttp\Psr7\Request;
-use GuzzleHttp\Utils;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
 
 class RealoApi
 {
-	public const DEFAULT_USER_AGENT = 'RealoApiClient/1.0.4';
+	public const DEFAULT_USER_AGENT = 'RealoApiClient/1.1.0';
 
 	public const PRODUCTION_ENVIRONMENT = 'production';
 	public const SANDBOX_ENVIRONMENT = 'sandbox';
@@ -126,7 +125,7 @@ class RealoApi
 	protected function decodeResponse(ResponseInterface $response)
 	{
 		if (preg_match('|^application/json|', $response->getHeader('Content-Type')[0])) {
-			return Utils::jsonDecode((string) $response->getBody(), true);
+			return json_decode((string) $response->getBody(), true, 512, JSON_THROW_ON_ERROR);
 		} else {
 			return (string) $response->getBody();
 		}
@@ -139,7 +138,7 @@ class RealoApi
 	 * @param array $headers
 	 * @return Request
 	 */
-	public function buildRequest($path, $method = 'GET', array $payload = null, array $headers = [])
+	public function buildRequest($path, $method = 'GET', ?array $payload = null, array $headers = [])
 	{
 		// Create request
 		$headers['Content-Type'] = 'application/json';
@@ -147,7 +146,7 @@ class RealoApi
 			strtoupper($method),
 			$this->client->getConfig('base_uri') . ltrim($path, '/'),
 			$headers,
-			($payload !== null ? Utils::jsonEncode($payload) : null)
+			($payload !== null ? json_encode($payload, JSON_THROW_ON_ERROR) : null)
 		);
 
 		// Sign the request and add authorization header.
@@ -164,7 +163,7 @@ class RealoApi
 	 * @return mixed
 	 * @throws RealoApiException
 	 */
-	public function request($path, $method = 'GET', array $payload = null, array $headers = [])
+	public function request($path, $method = 'GET', ?array $payload = null, array $headers = [])
 	{
 		$request = $this->buildRequest($path, $method, $payload, $headers);
 
@@ -239,7 +238,7 @@ class RealoApi
 	 * @param array $headers
 	 * @return resource
 	 */
-	protected function buildCurlRequest($path, $method = 'GET', array $payload = null, array $headers = [])
+	protected function buildCurlRequest($path, $method = 'GET', ?array $payload = null, array $headers = [])
 	{
 		// Create request
 		$headers['Content-Type'] = 'application/json';
@@ -302,7 +301,7 @@ class RealoApi
 		}
 
 		if (preg_match('|^application/json|', $headers['Content-Type'][0])) {
-			return Utils::jsonDecode((string) $body, true);
+			return json_decode((string) $body, true, 512, JSON_THROW_ON_ERROR);
 		} else {
 			return (string) $body;
 		}
